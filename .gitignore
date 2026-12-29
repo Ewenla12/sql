@@ -1,0 +1,8 @@
+.env
+.env.*
+*.exe
+*.exe~
+tmp/
+.vscode/
+*.broken
+*.bak
