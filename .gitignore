@@ -1,3 +1,4 @@
+
 .env
 .env.*
 *.exe
@@ -6,3 +7,5 @@ tmp/
 .vscode/
 *.broken
 *.bak
+/bin/
+/build/
