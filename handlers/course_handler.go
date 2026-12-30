@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"strconv"
 
 	"sql/repository"
@@ -12,16 +13,25 @@ import (
 func GetCoursesHandler(c fiber.Ctx) error {
 	filter := repository.CourseFilter{}
 
-	if deptID, err := strconv.Atoi(c.Query("department_id")); err == nil {
-		filter.DepartmentID = deptID
+	if v := c.Query("department_id"); v != "" {
+		id, err := strconv.Atoi(v)
+		if err != nil || id <= 0 {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid department_id"})
+		}
+		filter.DepartmentID = id
 	}
-	if level, err := strconv.Atoi(c.Query("level")); err == nil {
+	if v := c.Query("level"); v != "" {
+		level, err := strconv.Atoi(v)
+		if err != nil || level <= 0 {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid level"})
+		}
 		filter.Level = level
 	}
 
 	courses, err := repository.GetCourses(c.Context(), filter)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		log.Printf("get courses: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "could not fetch courses"})
 	}
 	return c.JSON(fiber.Map{"data": courses})
 }
