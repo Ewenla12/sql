@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"log"
 	"strconv"
 
+	"sql/models"
 	"sql/repository"
 	"sql/utils"
 
@@ -24,12 +26,18 @@ func StudentLoginHandler(c fiber.Ctx) error {
 
 	student, err := repository.GetStudentByID(c.Context(), req.StudentID)
 	if err != nil {
-		// Deliberately vague: don't reveal whether the ID exists or the password was wrong.
+		log.Printf("student login lookup failed for %q: %v", req.StudentID, err)
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "invalid credentials"})
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(student.PasswordHash), []byte(req.Password)); err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "invalid credentials"})
+	}
+
+	// Only active students may log in. Checked after the password so that
+	// account status is never revealed to someone who doesn't know the password.
+	if student.Status != models.StatusActive {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "account is not active"})
 	}
 
 	token, err := utils.GenerateToken(student.StudentsID, "student")
